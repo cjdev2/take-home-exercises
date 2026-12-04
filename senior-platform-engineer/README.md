@@ -6,25 +6,27 @@ This assignment has three parts:
 
 1. **Cluster networking design** — design the VPC/CNI/routing for two EKS clusters under real constraints.
 2. **Operator design** — design a Kubernetes operator for a custom resource. Write the reconciler logic and explain your approach.
-3. **Alerting review** — read a live Alertmanager configuration and explain why a critical alert paged nobody.
+3. **Alerting platform design** — design how alerts reach the right on-call on a shared cluster, then build and run it.
 
 These are the hardest, most job-specific parts of the role. All three are things AI can draft but only an engineer who understands the mechanics can defend — expect to walk through your reasoning live in a later stage.
 
-Part 3 is short. Answer it in prose; a paragraph per question is plenty.
+Part 3 asks you to build and run what you design.
 
 ---
 
 ## AI Policy
 
-AI tools are allowed and expected. If you use AI, include `ai-usage.md` with:
+AI tools are expected. We want to see you work with one, so the conversation is part of the submission.
 
-1. Which tool you used
-2. Prompt summaries or prompts
-3. Suggestions you accepted
-4. Suggestions you rejected
-5. What you independently verified
+**Required: `ai-conversation.md` (or the tool's own export) with the complete, raw conversation between you and the AI, from your first prompt to your last, unedited.**
 
-We are not evaluating whether you used AI. We are evaluating whether you used it responsibly — and you will be asked to defend your design without it in a later stage.
+- Export it exactly as the tool produces it. If you used more than one tool or more than one chat, include every one.
+- Summaries, excerpts, screenshots of parts, and a list of prompts are not accepted.
+- **A submission without the raw conversation will not be processed. We will not ask for it again.**
+
+We read the conversation to see how you design with AI: what you asked, what the AI got wrong, where you pushed back, and what you ran to check it. Pasting the problem in and copying the answer out will be obvious from it, and it will not pass.
+
+You will be asked to defend your design without AI in a later stage.
 
 ---
 
@@ -89,72 +91,42 @@ spec:
 
 ---
 
-## Part 3: Alerting Review
+## Part 3: Multi-Tenant Alerting Platform
 
-A persistent volume filled up in production and took a service down. The alert that should have
-caught it was firing in Prometheus for 40 minutes beforehand. Nobody was paged.
+CJ runs one shared EKS cluster for dozens of squads. The platform team runs Prometheus and Alertmanager on it
+with the Prometheus Operator. Design how alerts reach the right on-call.
 
-The alert was confirmed in the `firing` state, with these labels:
+Requirements:
 
-```
-alertname = KubePersistentVolumeFillingUp
-namespace = platform
-severity  = critical
-cluster   = prod-us-east-1
-```
+- **Self-service:** A squad adds a `PrometheusRule` and an `AlertmanagerConfig` in its own namespace. No ticket to the platform team.
+- **Isolation:** A squad cannot see or page on another squad's alerts.
+- **Paging:** Each squad pages its own PagerDuty service.
+- **Environments:** The same rule runs in prod and in lab. Only prod may wake a human.
+- **Platform team:** The platform's own alerts, such as a full node disk, page the platform on-call.
 
-Prometheus was healthy and Alertmanager was up, reachable, and had delivered other
-notifications that hour. This is the Alertmanager configuration that was live at the time:
+Example: the orders squad wants a page when its RabbitMQ queue backs up.
 
 ```yaml
-route:
-  receiver: default-slack
-  group_by: [alertname, cluster]
-  routes:
-    - matchers:
-        - namespace =~ "platform|monitoring"
-      receiver: platform-slack
-      group_interval: 5m
-
-    - matchers:
-        - severity = "critical"
-      receiver: pagerduty-critical
-      group_wait: 30s
-
-inhibit_rules:
-  - source_matchers:
-      - alertname = "ClusterUpgradeInProgress"
-    target_matchers:
-      - severity = "critical"
-    equal: [cluster]
-
-receivers:
-  - name: default-slack
-    slack_configs:
-      - channel: "#alerts-firehose"
-  - name: platform-slack
-    slack_configs:
-      - channel: "#platform-alerts"
-  - name: pagerduty-critical
-    pagerduty_configs:
-      - routing_key: <redacted>
+- alert: OrderQueueBacklog
+  expr: max by (queue) (rabbitmq_queue_messages_ready{queue="orders"}) > 10000
+  for: 10m
+  labels:
+    severity: critical
 ```
 
-### Deliverable — `alerting-review.md`
+### Deliverable — `alerting-design.md`
 
-Answer:
+Describe the design that gets the orders alert and a node-disk alert to the right phones. Be specific about:
 
-- **Trace this alert through the configuration.** Which receiver did it reach, and why that one?
-  Be specific about how Alertmanager walks the route tree.
-- **What else in this configuration can stop a `severity: critical` alert in this cluster from
-  paging**, independent of the routing above? Say under what circumstances it bites.
-- What would you change? Say what each change fixes, and call out anything you would want to
-  verify before shipping it rather than assuming.
-- This configuration was reviewed and approved. What about it made the problem easy to miss on
-  review?
+- What the squad and the platform team each configure, and where it lives.
+- Every label the alert carries on its way to PagerDuty, and where each one comes from.
+- Everything that went wrong when you first ran it, how you found each cause, and how you fixed it.
+- How you prove it works, and what your proof cannot see.
+
+Build and run it. A design that was never tried will not survive the live stage.
 
 ---
 
-## `ai-usage.md` (required if you used AI)
+## `ai-conversation.md` (required)
 
 See AI policy above.
