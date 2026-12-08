@@ -10,8 +10,7 @@ us, your recruiter will tell you which one applies to you and when it is due.
 | Software Engineer 2, Platform | [`software-engineer-2-platform/`](software-engineer-2-platform/) |
 | Security Engineer | [`security-engineer/`](security-engineer/) |
 
-Each folder is self-contained. The Security Engineer assignment includes a
-`security-review/` bundle of code and configuration you will work on.
+Each folder is self-contained.
 
 ## How to submit
 

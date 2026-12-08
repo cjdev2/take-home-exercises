@@ -26,7 +26,7 @@ AI tools are expected. We want to see you work with one, so the conversation is 
 
 We read the conversation to see how you design with AI: what you asked, what the AI got wrong, where you pushed back, and what you ran to check it. Pasting the problem in and copying the answer out will be obvious from it, and it will not pass.
 
-You will be asked to defend your design without AI in a later stage.
+In a later stage you will defend your work live. AI and web search are allowed in that conversation, and we will ask how you knew each answer was right. Any live coding exercise in that stage is without AI.
 
 ---
 
